@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from preprocessing import OUTPUT_COLUMNS, get_feature_columns, load_cohort
+from preprocessing import get_feature_columns, load_cohort
 from train import input_groups
 
 VITAL_PRIORITY = {
@@ -118,19 +118,10 @@ def main():
     cohort = load_cohort(args.cohort)
     cohort_indexed = cohort.set_index("patientunitstayid", drop=False)
 
-    # loading and normalizing input group mapping:
-    try:
-        raw_groups = input_groups()
-    except TypeError:
-        raw_groups = input_groups(cohort)
+    # building input groups from feature columns only:
+    feature_cols = get_feature_columns(cohort)
+    raw_groups = input_groups(feature_cols)
     groups = normalize_groups(raw_groups)
-        # filtering groups to model feature columns only:
-    feature_cols = set(get_feature_columns(cohort))
-    groups = {
-        name: [c for c in cols if c in feature_cols]
-        for name, cols in groups.items()
-    }
-    groups = {name: cols for name, cols in groups.items() if cols}
     if len(groups) != 17:
         raise ValueError(f"expected 17 feature groups, got {len(groups)}: {list(groups.keys())}")
     group_names = list(groups.keys())
